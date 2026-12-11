@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Ciudad Oculta</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/game-systems.css">
+</head>
+<body>
+  <div class="ambient"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">CO</span><span>CIUDAD <b>OCULTA</b><small>SIMULADOR SOCIAL PERSISTENTE</small></span></a>
+      <div id="top-status" class="top-status">MUNDO EN LÍNEA</div>
+    </header>
+
+    <section id="auth-view" class="auth-layout">
+      <div class="hero">
+        <div class="eyebrow">UN MUNDO. MILES DE HISTORIAS.</div>
+        <h1>Tu historia<br><em>comienza desde cero.</em></h1>
+        <p>Trabaja, comercia, construye relaciones y descubre los rastros que dejan los acontecimientos de la ciudad.</p>
+        <div class="hero-tags"><span>ECONOMÍA</span><span>VIDA SOCIAL</span><span>INVESTIGACIÓN</span></div>
+      </div>
+      <div class="panel auth-panel">
+        <div class="tabs"><button class="tab active" data-tab="login">Iniciar sesión</button><button class="tab" data-tab="register">Crear cuenta</button></div>
+        <form id="login-form" class="auth-form">
+          <label>Correo electrónico<input id="login-email" type="email" autocomplete="email" required placeholder="tu@correo.com"></label>
+          <label>Contraseña<input id="login-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Tu contraseña"></label>
+          <button class="btn primary full" type="submit">Entrar a la ciudad</button>
+        </form>
+        <form id="register-form" class="auth-form hidden">
+          <label>Correo electrónico<input id="register-email" type="email" autocomplete="email" required placeholder="tu@correo.com"></label>
+          <label>Contraseña<input id="register-password" type="password" autocomplete="new-password" required minlength="6" placeholder="Mínimo 6 caracteres"></label>
+          <button class="btn primary full" type="submit">Crear cuenta</button>
+        </form>
+        <p id="auth-message" class="message" aria-live="polite"></p>
+        <p class="fineprint">Al crear una cuenta aceptas las reglas de convivencia del mundo de juego.</p>
+      </div>
+    </section>
+
+    <section id="character-view" class="panel character-panel hidden">
+      <div class="eyebrow">NUEVO CIUDADANO</div>
+      <h2>Elige tu identidad</h2>
+      <p class="muted">Todos comienzan con las mismas oportunidades: sin dinero, empleo ni propiedades.</p>
+      <form id="character-form">
+        <label>Nombre del personaje<input id="character-name" maxlength="22" required placeholder="Ej. Alex Rivera"></label>
+        <label>Distrito inicial
+          <select id="character-district">
+            <option value="centro">Centro urbano</option>
+            <option value="residencial">Zona residencial</option>
+            <option value="industrial">Distrito industrial</option>
+            <option value="comercial">Zona comercial</option>
+          </select>
+        </label>
+        <button class="btn primary" type="submit">Entrar al mundo</button>
+      </form>
+      <p id="character-message" class="message"></p>
+    </section>
+
+    <section id="game-view" class="hidden">
+      <div class="welcome-row">
+        <div><div class="eyebrow">TU VIDA EN LA CIUDAD</div><h1>Hola, <span id="player-name">Ciudadano</span></h1><p class="muted">Cada decisión forma parte de la historia de este mundo.</p></div>
+        <button id="logout-btn" class="btn ghost">Cerrar sesión</button>
+      </div>
+      <div class="stats-grid">
+        <article class="stat-card"><span>DINERO DISPONIBLE</span><strong id="balance">$0</strong><small>Saldo de tu personaje</small></article>
+        <article class="stat-card"><span>NIVEL</span><strong id="level">1</strong><small id="xp">0 XP</small></article>
+        <article class="stat-card"><span>EMPLEO</span><strong id="employment">Sin empleo</strong><small id="job-status">Busca tu primera oportunidad</small></article>
+        <article class="stat-card"><span>REPUTACIÓN</span><strong id="reputation">0</strong><small>Reputación pública</small></article>
+      </div>
+
+      <section id="active-work-panel" class="panel active-work-panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">JORNADA EN CURSO</div><h2 id="active-job-title">Trabajando</h2></div><span class="live-dot">EN CURSO</span></div>
+        <div class="work-dashboard"><div class="work-metric"><span>TIEMPO TRABAJADO</span><strong id="work-timer">00:00:00</strong></div><div class="work-metric"><span>DINERO ACUMULADO</span><strong id="work-earned">$0.00</strong></div><div class="work-metric"><span>TIEMPO RESTANTE</span><strong id="work-remaining">04:00:00</strong></div></div>
+        <div class="work-progress"><div class="work-progress-track"><div id="work-progress-bar"></div></div><small id="work-progress-label">0% completado · Jornada máxima de 4 horas</small></div>
+        <button id="finish-work-btn" class="btn primary">Finalizar jornada y cobrar</button><p id="finish-work-message" class="message"></p>
+      </section>
+      <div class="content-grid">
+        <section class="panel">
+          <div class="section-heading"><div><div class="eyebrow">OPORTUNIDADES</div><h2>Trabajos disponibles</h2></div><span class="live-dot">ACTIVO</span></div>
+          <div id="jobs-list" class="jobs-list"><div class="loading">Cargando trabajos...</div></div>
+          <div id="work-message" class="message"></div>
+        </section>
+        <aside class="panel">
+          <div class="eyebrow">TU PERSONAJE</div><h2 id="character-display">Ciudadano</h2>
+          <div class="profile-line"><span>Distrito</span><b id="district">Centro urbano</b></div>
+          <div class="profile-line"><span>Estado</span><b id="character-state">Disponible</b></div>
+          <div class="profile-line"><span>Cuenta</span><b id="account-state">Verificada</b></div>
+          <button id="refresh-btn" class="btn secondary full">Actualizar información</button>
+          <p class="fineprint">Los pagos y cambios de estado se validan en el servidor. No confíes en valores enviados por el navegador.</p>
+        </aside>
+      </div>
+
+      <section class="panel game-systems-panel">
+        <div class="section-heading"><div><div class="eyebrow">PROGRESIÓN</div><h2>Destrezas del ciudadano</h2></div><span class="muted small">Mejoran al jugar</span></div>
+        <div id="skills-list" class="skills-list"><div class="loading">Cargando destrezas...</div></div>
+      </section>
+      <div class="content-grid">
+        <section class="panel">
+          <div class="section-heading"><div><div class="eyebrow">VIDA PÚBLICA Y CLANDESTINA</div><h2>Actividades de la ciudad</h2></div></div>
+          <div id="activities-list" class="activities-list"><div class="loading">Cargando actividades...</div></div>
+          <div class="eyebrow section-eyebrow">TUS EXPEDIENTES CLANDESTINOS</div>
+          <div id="my-cases-list" class="clues-list"><div class="loading">Sin expedientes abiertos.</div></div>
+          <p id="activity-message" class="message" aria-live="polite"></p>
+        </section>
+        <aside class="panel">
+          <div class="section-heading"><div><div class="eyebrow">INVESTIGACIÓN</div><h2>Buscar rastros</h2></div></div>
+          <p class="muted">Investiga el distrito donde te encuentras. Puedes encontrar pistas de actividades de otros ciudadanos, incluso sin conocerlos.</p>
+          <button id="search-clues-btn" class="btn primary full">Investigar mi distrito</button>
+          <p id="investigation-message" class="message" aria-live="polite"></p>
+          <div class="profile-line"><span>Sospecha sobre ti</span><b id="suspicion">0 / 100</b></div>
+          <div class="eyebrow section-eyebrow">TUS PISTAS</div>
+          <div id="my-clues-list" class="clues-list"><div class="loading">Todavía no tienes pistas.</div></div>
+          <form id="accuse-form" class="accuse-form">
+            <label>ID del expediente<input id="accuse-case-id" required placeholder="ID del caso encontrado"></label>
+            <label>Nombre del sospechoso<input id="accuse-suspect" required maxlength="22" placeholder="Nombre del personaje"></label>
+            <button class="btn secondary full" type="submit">Presentar acusación</button>
+          </form>
+        </aside>
+      </div>
+      <section class="panel history-panel"><div class="section-heading"><div><div class="eyebrow">TU TRAYECTORIA</div><h2>Historial de trabajos y pagos</h2></div></div><div id="jobs-history-list"><div class="loading">Cargando historial...</div></div></section>
+      <section class="panel events-panel">
+        <div class="section-heading"><div><div class="eyebrow">MEMORIA DE LA CIUDAD</div><h2>Actividad reciente</h2></div><span class="muted small">Tus eventos visibles</span></div>
+        <div id="events-list" class="events-list"><div class="loading">Cargando actividad...</div></div>
+      </section>
+    </section>
+    <footer>CIUDAD OCULTA <span>·</span> PROTOTIPO MVP 0.1 <span>·</span> MUNDO PERSISTENTE</footer>
+  </main>
+  <!-- Firebase compat: scripts clásicos compatibles con apertura local file:// -->
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./js/firebase.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

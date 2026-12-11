@@ -1,0 +1,64 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/activities/hide",
+      "destination": "/api/index?route=activities/hide"
+    },
+    {
+      "source": "/api/activities/my-cases",
+      "destination": "/api/index?route=activities/my-cases"
+    },
+    {
+      "source": "/api/activities/perform",
+      "destination": "/api/index?route=activities/perform"
+    },
+    {
+      "source": "/api/events/recent",
+      "destination": "/api/index?route=events/recent"
+    },
+    {
+      "source": "/api/game/catalog",
+      "destination": "/api/index?route=game/catalog"
+    },
+    {
+      "source": "/api/investigation/accuse",
+      "destination": "/api/index?route=investigation/accuse"
+    },
+    {
+      "source": "/api/investigation/clues",
+      "destination": "/api/index?route=investigation/clues"
+    },
+    {
+      "source": "/api/investigation/search",
+      "destination": "/api/index?route=investigation/search"
+    },
+    {
+      "source": "/api/jobs",
+      "destination": "/api/index?route=jobs"
+    },
+    {
+      "source": "/api/jobs/start",
+      "destination": "/api/index?route=jobs/start"
+    },
+    {
+      "source": "/api/jobs/finish",
+      "destination": "/api/index?route=jobs/finish"
+    },
+    {
+      "source": "/api/jobs/history",
+      "destination": "/api/index?route=jobs/history"
+    },
+    {
+      "source": "/api/player/create-character",
+      "destination": "/api/index?route=player/create-character"
+    },
+    {
+      "source": "/api/player/me",
+      "destination": "/api/index?route=player/me"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // El acceso de juego pasa por las API autenticadas de Vercel (Firebase Admin).
+    // Bloquea escrituras directas desde el navegador a las colecciones del juego.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

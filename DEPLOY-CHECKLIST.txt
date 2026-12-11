@@ -1,0 +1,11 @@
+CIUDAD OCULTA - CHECKLIST DE PUBLICACION
+[ ] Mantener public/firebase-config.js con tu Firebase Web config real.
+[ ] Firebase Authentication Email/Password habilitado.
+[ ] Firestore Database creada.
+[ ] Publicar firestore.rules.
+[ ] Vercel Environment Variable FIREBASE_SERVICE_ACCOUNT_JSON configurada.
+[ ] Subir contenido de la carpeta ciudad-oculta al repositorio GitHub.
+[ ] Confirmar deployment exitoso en Vercel.
+[ ] Probar jornada laboral, temporizador, pago e historial.
+[ ] Probar con dos cuentas de jugador y mismo distrito.
+[ ] No subir archivos de service account ni secretos al repositorio.

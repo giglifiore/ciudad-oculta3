@@ -1,0 +1,14 @@
+{
+  "name": "ciudad-oculta",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "MVP web persistente de Ciudad Oculta",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase": "^11.10.0",
+    "firebase-admin": "^13.4.0"
+  }
+}

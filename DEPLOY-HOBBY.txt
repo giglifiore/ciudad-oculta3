@@ -1,0 +1,68 @@
+CIUDAD OCULTA - VERSION COMPATIBLE CON VERCEL HOBBY
+
+IMPORTANTE: esta versión concentra las 14 rutas API en una sola Serverless Function:
+  api/index.js
+
+Las rutas originales se conservan mediante rewrites de vercel.json.
+Los controladores están ahora en api/_lib/routes/ y no se publican como funciones independientes.
+
+PASOS PARA ACTUALIZAR GITHUB
+
+1. Descarga y descomprime este ZIP.
+2. En tu repositorio GitHub ciudad-oculta2, conserva:
+   - public/firebase-config.js (si ya existe y tiene tu configuración Firebase)
+   - Las variables de entorno de Vercel, especialmente FIREBASE_SERVICE_ACCOUNT_JSON.
+3. ANTES de subir la versión nueva, elimina de GitHub estos 14 archivos antiguos (son los que Vercel detecta como funciones):
+   api/activities/hide.js
+   api/activities/my-cases.js
+   api/activities/perform.js
+   api/events/recent.js
+   api/game/catalog.js
+   api/investigation/accuse.js
+   api/investigation/clues.js
+   api/investigation/search.js
+   api/jobs/index.js
+   api/jobs/start.js
+   api/jobs/finish.js
+   api/jobs/history.js
+   api/player/create-character.js
+   api/player/me.js
+
+   En cada archivo: ábrelo en GitHub, pulsa el icono del lápiz/menú de opciones,
+   selecciona Delete file (papelera) y confirma el commit.
+   Si GitHub muestra directamente el icono de papelera en la vista del archivo,
+   puedes usarlo. No elimines api/_lib ni el resto de public.
+
+4. Sube el contenido de la carpeta ciudad-oculta-hobby del ZIP a la raíz del repositorio.
+   Deben quedar, entre otros:
+   - api/index.js
+   - api/_lib/routes/...
+   - api/_lib/finish-work.js
+   - api/_lib/firebase-admin.js
+   - api/_lib/http.js
+   - api/_lib/jobs.js
+   - vercel.json
+
+5. Si GitHub pregunta si deseas reemplazar archivos existentes, acepta reemplazar
+   los archivos del mismo nombre. NO reemplaces public/firebase-config.js con
+   firebase-config.example.js.
+6. Confirma el commit. Vercel iniciará un nuevo deployment automáticamente.
+
+COMPROBACIÓN
+
+- En Vercel, el deployment debe terminar en Ready.
+- La carpeta api debe tener api/index.js como único archivo .js directamente
+  desplegable. Los demás controladores deben quedar dentro de api/_lib/.
+- Prueba login, carga del personaje, trabajos, iniciar/finalizar jornada,
+  actividades, pistas, investigación y acusación.
+
+SEGURIDAD
+
+No subas FIREBASE_SERVICE_ACCOUNT_JSON ni ningún archivo de cuenta de servicio
+al repositorio. Esa credencial debe permanecer únicamente como variable de entorno
+privada en Vercel.
+
+NOTA
+
+Se validó la sintaxis de los archivos JavaScript y las rutas de importación locales.
+No se ejecutó una prueba real contra tu proyecto Firebase ni un deployment real de Vercel.
