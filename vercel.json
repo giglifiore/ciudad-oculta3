@@ -33,6 +33,10 @@
       "destination": "/api/index?route=investigation/search"
     },
     {
+      "source": "/api/investigation/start",
+      "destination": "/api/index?route=investigation/start"
+    },
+    {
       "source": "/api/jobs",
       "destination": "/api/index?route=jobs"
     },
