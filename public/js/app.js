@@ -155,11 +155,87 @@ function renderActivities(items){
  const host=$("activities-list");if(!host)return;host.innerHTML="";
  items.forEach(a=>{const row=document.createElement("div");row.className=`activity-card ${a.kind}`;const copy=document.createElement("div");copy.className="activity-copy";const tag=document.createElement("span");tag.className="activity-tag";tag.textContent=a.kind==="legal"?"ACTIVIDAD LEGAL":"ACTIVIDAD CLANDESTINA";const title=document.createElement("b");title.textContent=a.name;const desc=document.createElement("small");desc.textContent=`${a.description} · Recompensa base ${money(a.reward)} · ${a.minutes} min`;copy.append(tag,title,desc);const btn=document.createElement("button");btn.className="btn secondary";btn.textContent="Realizar";btn.addEventListener("click",async()=>{btn.disabled=true;message("activity-message","Procesando actividad...");try{const r=await api("/api/activities/perform",{method:"POST",body:JSON.stringify({activityId:a.id})});message("activity-message",`Actividad completada. Recibiste ${money(r.reward)}.${r.caseCreated?" Se generó un expediente con rastros.":""}`);await loadGame();}catch(e){message("activity-message",e.message,true);btn.disabled=false;}});row.append(copy,btn);host.append(row);});
 }
+
 function renderClues(items){
- const host=$("my-clues-list");if(!host)return;host.innerHTML="";
- if(!items.length){host.innerHTML='<div class="loading">Todavía no has descubierto pistas.</div>';return;}
- items.forEach(c=>{const el=document.createElement("div");el.className="clue-card";const text=document.createElement("div");text.textContent=c.text;const meta=document.createElement("small");meta.textContent=`Distrito: ${c.district} · ${c.kind==="residual"?"Rastro residual":"Pista"}`;const code=document.createElement("code");code.textContent=`Expediente: ${c.caseId}`;const use=document.createElement("button");use.className="btn ghost";use.textContent="Usar expediente";use.addEventListener("click",()=>{$("accuse-case-id").value=c.caseId;});el.append(text,meta,code,use);host.append(el);});
+  const host = $("my-clues-list");
+  if(!host) return;
+
+  host.innerHTML = "";
+
+  if(!items.length){
+    host.innerHTML = '<div class="loading">Todavía no has descubierto expedientes de otros ciudadanos.</div>';
+    return;
+  }
+
+  // Agrupar pistas por expediente
+  const grouped = {};
+
+  items.forEach(clue => {
+    if(!clue.caseId) return;
+
+    if(!grouped[clue.caseId]){
+      grouped[clue.caseId] = [];
+    }
+
+    grouped[clue.caseId].push(clue);
+  });
+
+  Object.entries(grouped).forEach(([caseId, clues], index) => {
+    const card = document.createElement("div");
+    card.className = "clue-card investigation-case";
+
+    const heading = document.createElement("div");
+    heading.className = "case-heading";
+
+    const title = document.createElement("strong");
+    title.textContent = `Expediente ${index + 1}`;
+
+    const info = document.createElement("p");
+    info.textContent = `${clues[0].district || "Distrito desconocido"} · ${clues.length} pista(s) descubierta(s)`;
+
+    const reference = document.createElement("small");
+    reference.textContent = `Referencia: ${caseId}`;
+
+    heading.append(title, info, reference);
+
+    const details = document.createElement("div");
+    details.className = "case-clues";
+    details.hidden = true;
+
+    clues.forEach((clue, clueIndex) => {
+      const clueBox = document.createElement("div");
+      clueBox.className = "case-clue";
+
+      const clueTitle = document.createElement("strong");
+      clueTitle.textContent = `Pista ${clueIndex + 1}`;
+
+      const clueText = document.createElement("p");
+      clueText.textContent = clue.text || "Sin descripción.";
+
+      const clueType = document.createElement("small");
+      clueType.textContent = `Tipo: ${clue.kind || "Sin clasificar"} · Fuerza: ${clue.strength ?? "N/D"}`;
+
+      clueBox.append(clueTitle, clueText, clueType);
+      details.appendChild(clueBox);
+    });
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn secondary full";
+    button.textContent = "Abrir investigación";
+
+    button.addEventListener("click", () => {
+      details.hidden = !details.hidden;
+      button.textContent = details.hidden
+        ? "Abrir investigación"
+        : "Cerrar investigación";
+    });
+
+    card.append(heading, button, details);
+    host.appendChild(card);
+  });
 }
+
 if($("search-clues-btn"))$("search-clues-btn").addEventListener("click",async()=>{const btn=$("search-clues-btn");btn.disabled=true;message("investigation-message","Buscando rastros en tu distrito...");try{const r=await api("/api/investigation/search",{method:"POST",body:JSON.stringify({})});message("investigation-message",r.message);await loadGameSystems();}catch(e){message("investigation-message",e.message,true);}finally{btn.disabled=false;}});
 if($("accuse-form"))$("accuse-form").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button");btn.disabled=true;message("investigation-message","Validando evidencias...");try{const r=await api("/api/investigation/accuse",{method:"POST",body:JSON.stringify({caseId:$("accuse-case-id").value,suspectName:$("accuse-suspect").value})});message("investigation-message",r.message);await loadGame();}catch(err){message("investigation-message",err.message,true);}finally{btn.disabled=false;}});
 
