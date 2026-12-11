@@ -6,9 +6,62 @@ const CATALOG={
  secret_contract:{name:"Encargo clandestino",kind:"illegal",reward:95,xp:14,skill:"estrategia",minutes:30},
  black_market:{name:"Intercambio clandestino",kind:"illegal",reward:75,xp:12,skill:"discrecion",minutes:25}
 };
+
+const CLUE_PROFILES = {
+  secret_contract: {
+    primary: [
+      "Un testigo anónimo mencionó una reunión poco habitual en el distrito.",
+      "Se reportó una actividad inusual cerca de una zona comercial.",
+      "Un ciudadano observó un movimiento extraño que no pudo explicar."
+    ],
+    residual: [
+      "Se encontró una inconsistencia en el registro de actividad del distrito.",
+      "Un registro local presenta una anomalía relacionada con el horario de la operación.",
+      "Se detectó una modificación irregular en un registro del distrito."
+    ]
+  },
+
+  black_market: {
+    primary: [
+      "Se informó sobre un intercambio sospechoso entre ciudadanos.",
+      "Un testigo describió una entrega inusual en el distrito.",
+      "Se observó una interacción poco habitual entre personas desconocidas."
+    ],
+    residual: [
+      "Un registro comercial presenta una discrepancia sin explicación.",
+      "Se detectó una inconsistencia en el historial de movimientos del distrito.",
+      "Un registro local contiene información que no coincide con otros datos."
+    ]
+  }
+};
+
+function buildClues(activityId) {
+  const profile = CLUE_PROFILES[activityId];
+
+  if (!profile) return [];
+
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+
+  return [
+    {
+      kind: "primary",
+      text: pick(profile.primary),
+      concealable: true,
+      strength: 1
+    },
+    {
+      kind: "residual",
+      text: pick(profile.residual),
+      concealable: false,
+      strength: 1
+    }
+  ];
+}
+
 export default async function handler(req,res){
  if(!method(req,res,["POST"]))return;const ctx=await requireUser(req,res);if(!ctx)return;
  const id=cleanString(req.body?.activityId,40),a=CATALOG[id];if(!a)return send(res,400,{error:"Actividad no válida."});
+ const generatedClues = a.kind === "illegal" ? buildClues(id) : [];
  const {db,uid,admin}=ctx,cr=db.collection("characters").doc(uid),wr=db.collection("wallets").doc(uid);
  try{
   const result=await db.runTransaction(async tx=>{
@@ -24,11 +77,22 @@ export default async function handler(req,res){
    if(a.kind==="illegal"){
     const caseRef=db.collection("secretCases").doc();caseId=caseRef.id;
     tx.set(caseRef,{ownerUid:uid,activityId:id,activityName:a.name,district:c.district,status:"open",createdAt:admin.firestore.FieldValue.serverTimestamp(),truthVersion:1});
-    const clues=[
-     {kind:"primary",text:"Un testigo anónimo reportó un movimiento extraño en la zona.",concealable:true,strength:1},
-     {kind:"residual",text:"Quedó una inconsistencia en el registro de actividad del distrito.",concealable:false,strength:1}
-    ];
-    for(const clue of clues){const ref=db.collection("clues").doc();tx.set(ref,{caseId,ownerUid:uid,district:c.district,kind:clue.kind,text:clue.text,concealable:clue.concealable,hidden:false,strength:clue.strength,discoveredBy:[],createdAt:admin.firestore.FieldValue.serverTimestamp()});}
+    for(const clue of generatedClues){
+  const ref=db.collection("clues").doc();
+
+  tx.set(ref,{
+    caseId,
+    ownerUid:uid,
+    district:c.district,
+    kind:clue.kind,
+    text:clue.text,
+    concealable:clue.concealable,
+    hidden:false,
+    strength:clue.strength,
+    discoveredBy:[],
+    createdAt:admin.firestore.FieldValue.serverTimestamp()
+  });
+}
    }
    return {reward,caseCreated:!!caseId,caseId,district:c.district,skill:a.skill,skillValue:skills[a.skill]};
   });
