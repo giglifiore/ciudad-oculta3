@@ -14,6 +14,7 @@ import h11 from "./_lib/routes/jobs/start.js";
 import h12 from "./_lib/routes/jobs/finish.js";
 import h13 from "./_lib/routes/player/create-character.js";
 import h14 from "./_lib/routes/player/me.js";
+import h15 from "./_lib/routes/investigation/start.js";
 
 const handlers = {
   "/activities/hide": h1,
@@ -23,6 +24,7 @@ const handlers = {
   "/investigation/accuse": h5,
   "/investigation/search": h6,
   "/investigation/clues": h7,
+  "/investigation/start": h15,
   "/game/catalog": h8,
   "/jobs": h9,
   "/jobs/index": h9,
