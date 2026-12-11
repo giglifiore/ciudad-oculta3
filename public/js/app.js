@@ -50,7 +50,7 @@ $("character-form").addEventListener("submit", async e => {
     await loadGame();
   } catch(err) { message("character-message",err.message,true); }
 });
-$("logout-btn").addEventListener("click",()=>signOut(auth));
+$("logout-btn").addEventListener("click",()=>signOut());
 $("refresh-btn").addEventListener("click",loadGame);
 
 function friendlyError(err) {
@@ -58,10 +58,20 @@ function friendlyError(err) {
   return map[err.code] || err.message || "Ocurrió un error.";
 }
 
-onAuthStateChanged(auth, async user => {
-  if (!user) { currentProfile=null; show("auth-view"); return; }
-  try { await loadGame(); }
-  catch(err) { show("character-view"); message("character-message",err.message,true); }
+onAuthStateChanged(async user => {
+  if (!user) {
+    currentProfile = null;
+    show("auth-view");
+    return;
+  }
+
+  try {
+    await loadGame();
+  } catch (err) {
+    console.error("ERROR AL CARGAR EL JUGADOR:", err);
+    show("character-view");
+    message("character-message", err.message, true);
+  }
 });
 
 async function loadGame() {
