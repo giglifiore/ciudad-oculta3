@@ -25,12 +25,22 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
 
 $("login-form").addEventListener("submit", async e => {
   e.preventDefault(); message("auth-message","Conectando...");
-  try { await signInWithEmailAndPassword(auth,$("login-email").value,$("login-password").value); }
+  try {
+  await signInWithEmailAndPassword(
+    $("login-email").value.trim(),
+    $("login-password").value
+  );
+}
   catch(err) { message("auth-message",friendlyError(err),true); }
 });
 $("register-form").addEventListener("submit", async e => {
   e.preventDefault(); message("auth-message","Creando cuenta...");
-  try { await createUserWithEmailAndPassword(auth,$("register-email").value,$("register-password").value); }
+  try {
+  await createUserWithEmailAndPassword(
+    $("register-email").value.trim(),
+    $("register-password").value
+  );
+}
   catch(err) { message("auth-message",friendlyError(err),true); }
 });
 $("character-form").addEventListener("submit", async e => {
