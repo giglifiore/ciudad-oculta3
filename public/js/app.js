@@ -10,6 +10,8 @@ let currentProfile = null;
 let workTimer = null;
 let finishingWork = false;
 let autoFinishAttempted = false;
+let investigationTimer = null;
+let investigationBusy = false;
 
 function show(id) { ["auth-view","character-view","game-view"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
 function message(id, text, error=false) { $(id).textContent = text; $(id).classList.toggle("error", error); }
@@ -156,29 +158,153 @@ function renderActivities(items){
  items.forEach(a=>{const row=document.createElement("div");row.className=`activity-card ${a.kind}`;const copy=document.createElement("div");copy.className="activity-copy";const tag=document.createElement("span");tag.className="activity-tag";tag.textContent=a.kind==="legal"?"ACTIVIDAD LEGAL":"ACTIVIDAD CLANDESTINA";const title=document.createElement("b");title.textContent=a.name;const desc=document.createElement("small");desc.textContent=`${a.description} · Recompensa base ${money(a.reward)} · ${a.minutes} min`;copy.append(tag,title,desc);const btn=document.createElement("button");btn.className="btn secondary";btn.textContent="Realizar";btn.addEventListener("click",async()=>{btn.disabled=true;message("activity-message","Procesando actividad...");try{const r=await api("/api/activities/perform",{method:"POST",body:JSON.stringify({activityId:a.id})});message("activity-message",`Actividad completada. Recibiste ${money(r.reward)}.${r.caseCreated?" Se generó un expediente con rastros.":""}`);await loadGame();}catch(e){message("activity-message",e.message,true);btn.disabled=false;}});row.append(copy,btn);host.append(row);});
 }
 
-function renderClues(items){
+
+const INVESTIGATION_ACTIONS = [
+  { id: "examine", name: "Examinar evidencias", minutes: 5, cost: 10 },
+  { id: "informants", name: "Consultar informantes", minutes: 15, cost: 25 },
+  { id: "records", name: "Investigar registros", minutes: 20, cost: 35 }
+];
+
+function investigationTimestamp(value) {
+  if (!value) return 0;
+  if (typeof value === "number") return value;
+
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  if (typeof value._seconds === "number") return value._seconds * 1000;
+
+  return 0;
+}
+
+function updateInvestigationCountdown(active) {
+  if (investigationTimer) {
+    clearInterval(investigationTimer);
+    investigationTimer = null;
+  }
+
+  const completesAt = investigationTimestamp(active.completesAt);
+
+  const update = () => {
+    const countdown = document.querySelector(".investigation-countdown");
+    const finishButton = document.querySelector(".finish-investigation-btn");
+
+    if (!countdown || !finishButton) return;
+
+    if (!completesAt) {
+      countdown.textContent = "No se pudo determinar el tiempo.";
+      finishButton.disabled = true;
+      return;
+    }
+
+    const remaining = Math.max(0, completesAt - Date.now());
+    const totalSeconds = Math.ceil(remaining / 1000);
+
+    const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+    const seconds = String(totalSeconds % 60).padStart(2, "0");
+
+    countdown.textContent = remaining > 0
+      ? `Tiempo restante: ${minutes}:${seconds}`
+      : "Tiempo cumplido. Ya puedes comprobar el resultado.";
+
+    finishButton.disabled = remaining > 0 || investigationBusy;
+  };
+
+  update();
+  investigationTimer = setInterval(update, 1000);
+}
+
+async function startInvestigation(caseId, actionId, button) {
+  if (investigationBusy) return;
+
+  investigationBusy = true;
+  button.disabled = true;
+
+  message("investigation-message", "Iniciando investigación...");
+
+  try {
+    const result = await api("/api/investigation/start", {
+      method: "POST",
+      body: JSON.stringify({ caseId, actionId })
+    });
+
+    await loadGame();
+
+    message("investigation-message", result.message);
+  } catch (err) {
+    message("investigation-message", err.message, true);
+    button.disabled = false;
+  } finally {
+    investigationBusy = false;
+  }
+}
+
+async function finishInvestigation() {
+  if (investigationBusy) return;
+
+  investigationBusy = true;
+
+  const button = document.querySelector(".finish-investigation-btn");
+  if (button) button.disabled = true;
+
+  message("investigation-message", "Comprobando el resultado...");
+
+  try {
+    const result = await api("/api/investigation/finish", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+
+    await loadGame();
+
+    message("investigation-message", result.message);
+
+  } catch (err) {
+    message("investigation-message", err.message, true);
+
+  } finally {
+    investigationBusy = false;
+
+    const active = currentProfile?.character?.activeInvestigation;
+    if (active) updateInvestigationCountdown(active);
+  }
+}
+
+
+
+function renderClues(items) {
   const host = $("my-clues-list");
-  if(!host) return;
+  if (!host) return;
+
+  if (investigationTimer) {
+    clearInterval(investigationTimer);
+    investigationTimer = null;
+  }
 
   host.innerHTML = "";
 
-  if(!items.length){
+  if (!items.length) {
     host.innerHTML = '<div class="loading">Todavía no has descubierto expedientes de otros ciudadanos.</div>';
     return;
   }
 
-  // Agrupar pistas por expediente
   const grouped = {};
 
   items.forEach(clue => {
-    if(!clue.caseId) return;
+    if (!clue.caseId) return;
 
-    if(!grouped[clue.caseId]){
+    if (!grouped[clue.caseId]) {
       grouped[clue.caseId] = [];
     }
 
     grouped[clue.caseId].push(clue);
   });
+
+  const active = currentProfile?.character?.activeInvestigation || null;
 
   Object.entries(grouped).forEach(([caseId, clues], index) => {
     const card = document.createElement("div");
@@ -219,22 +345,72 @@ function renderClues(items){
       details.appendChild(clueBox);
     });
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn secondary full";
-    button.textContent = "Abrir investigación";
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "btn secondary full";
+    openButton.textContent = "Abrir investigación";
 
-    button.addEventListener("click", () => {
+    openButton.addEventListener("click", () => {
       details.hidden = !details.hidden;
-      button.textContent = details.hidden
+      openButton.textContent = details.hidden
         ? "Abrir investigación"
         : "Cerrar investigación";
     });
 
-    card.append(heading, button, details);
+    card.append(heading, openButton, details);
+
+    const actions = document.createElement("div");
+    actions.className = "investigation-actions";
+
+    if (active) {
+      if (active.caseId === caseId) {
+        const status = document.createElement("p");
+        status.textContent = `Investigación activa: ${active.actionName}`;
+
+        const countdown = document.createElement("strong");
+        countdown.className = "investigation-countdown";
+
+        const finishButton = document.createElement("button");
+        finishButton.type = "button";
+        finishButton.className = "btn secondary full finish-investigation-btn";
+        finishButton.textContent = "Comprobar resultado";
+        finishButton.addEventListener("click", finishInvestigation);
+
+        actions.append(status, countdown, finishButton);
+      } else {
+        const notice = document.createElement("small");
+        notice.textContent = `Tienes otra investigación activa: ${active.actionName}.`;
+        actions.append(notice);
+      }
+    } else {
+      const label = document.createElement("strong");
+      label.textContent = "Iniciar una investigación";
+
+      actions.append(label);
+
+      INVESTIGATION_ACTIONS.forEach(action => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary full";
+        button.textContent = `${action.name} · ${action.minutes} min · ${money(action.cost)}`;
+
+        button.addEventListener("click", () => {
+          startInvestigation(caseId, action.id, button);
+        });
+
+        actions.append(button);
+      });
+    }
+
+    card.appendChild(actions);
     host.appendChild(card);
   });
+
+  if (active) {
+    updateInvestigationCountdown(active);
+  }
 }
+
 
 if($("search-clues-btn"))$("search-clues-btn").addEventListener("click",async()=>{const btn=$("search-clues-btn");btn.disabled=true;message("investigation-message","Buscando rastros en tu distrito...");try{const r=await api("/api/investigation/search",{method:"POST",body:JSON.stringify({})});message("investigation-message",r.message);await loadGameSystems();}catch(e){message("investigation-message",e.message,true);}finally{btn.disabled=false;}});
 if($("accuse-form"))$("accuse-form").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button");btn.disabled=true;message("investigation-message","Validando evidencias...");try{const r=await api("/api/investigation/accuse",{method:"POST",body:JSON.stringify({caseId:$("accuse-case-id").value,suspectName:$("accuse-suspect").value})});message("investigation-message",r.message);await loadGame();}catch(err){message("investigation-message",err.message,true);}finally{btn.disabled=false;}});
